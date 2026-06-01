@@ -34,7 +34,8 @@ builds:
 archives:
   - id: archives
     ids:
-      - git-tools
+      - git-squash
+      - git-create-pr
     formats:
       - binary
       - tar.gz
