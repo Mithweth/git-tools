@@ -8,6 +8,12 @@ import (
 	"os"
 )
 
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "never"
+)
+
 func Squash(from string, message string) (string, error) {
 	var (
 		baseHash string
@@ -53,6 +59,10 @@ func main() {
 		push          bool
 		force         bool
 	)
+	if os.Args[1] == "version" {
+		fmt.Printf("%s (%s, %s)\n", version, commit, date)
+		os.Exit(0)
+	}
 	pflag.StringVarP(&commitMessage, "message", "m", "", "Commit message")
 	pflag.BoolVarP(&push, "push", "p", false, "push after squash")
 	pflag.BoolVarP(&force, "force", "f", false, "use force-push instead push")
