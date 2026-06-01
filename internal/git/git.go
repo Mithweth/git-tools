@@ -183,6 +183,26 @@ func SquashFrom(from, message string) (int, string, error) {
 	return len(commits), newHash.String(), nil
 }
 
+func SetUpstream(branch string) error {
+	repo, err := git.PlainOpen(".")
+	if err != nil {
+		return err
+	}
+
+	cfg, err := repo.Config()
+	if err != nil {
+		return err
+	}
+
+	cfg.Branches[branch] = &config.Branch{
+		Name:   branch,
+		Remote: "origin",
+		Merge:  plumbing.NewBranchReferenceName(branch),
+	}
+
+	return repo.SetConfig(cfg)
+}
+
 func Push(auth transport.AuthMethod, force bool) error {
 	repo, err := git.PlainOpen(".")
 	if err != nil {
@@ -216,6 +236,10 @@ func Push(auth transport.AuthMethod, force bool) error {
 
 	if err != nil {
 		return fmt.Errorf("git push failed: %w", err)
+	}
+
+	if err := SetUpstream(branch); err != nil {
+		return fmt.Errorf("failed to set upstream: %w", err)
 	}
 
 	return nil
