@@ -21,7 +21,7 @@ func expandHome(path string) string {
 
 func sshAuth(host string) (transport.AuthMethod, error) {
 	if envVar := os.Getenv("GIT_SSH_KEY"); envVar != "" {
-		auth, err := ssh.NewPublicKeysFromFile("git", envVar, "")
+		auth, err := ssh.NewPublicKeysFromFile("git", expandHome(envVar), "")
 		if err != nil {
 			return nil, err
 		}
