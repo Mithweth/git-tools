@@ -20,12 +20,17 @@ func expandHome(path string) string {
 }
 
 func sshAuth(host string) (transport.AuthMethod, error) {
-	if envVar := os.Getenv("GIT_SSH_KEY"); envVar != "" {
-		auth, err := ssh.NewPublicKeysFromFile("git", expandHome(envVar), "")
-		if err != nil {
-			return nil, err
+	if envVar := os.Getenv("GIT_SSH_COMMAND"); envVar != "" {
+		fields := strings.Fields(envVar)
+		for i, field := range fields {
+			if field == "-i" && len(fields) > i+1 {
+				auth, err := ssh.NewPublicKeysFromFile("git", expandHome(fields[i+1]), "")
+				if err != nil {
+					return nil, err
+				}
+				return auth, nil
+			}
 		}
-		return auth, nil
 	}
 
 	identity := ssh_config.Get(host, "IdentityFile")
