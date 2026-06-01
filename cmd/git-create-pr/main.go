@@ -11,6 +11,12 @@ import (
 	"os"
 )
 
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "never"
+)
+
 func CreatePullRequest(message string) (string, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -76,6 +82,10 @@ func main() {
 		push          bool
 		force         bool
 	)
+	if os.Args[1] == "version" {
+		fmt.Printf("%s (%s, %s)\n", version, commit, date)
+		os.Exit(0)
+	}
 	pflag.StringVarP(&commitMessage, "message", "m", "", "pull request title")
 	pflag.BoolVarP(&push, "push", "p", false, "push before creating pull request")
 	pflag.BoolVarP(&force, "force", "f", false, "use force-push instead push")

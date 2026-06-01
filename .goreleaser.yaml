@@ -1,0 +1,49 @@
+version: 2
+
+project_name: git-tools
+
+builds:
+  - id: git-squash
+    main: ./cmd/git-squash
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}}
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    binary: git-squash
+  - id: git-create-pr
+    main: ./cmd/git-create-pr
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}}
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    binary: git-create-pr
+
+
+archives:
+  - id: archives
+    ids:
+      - git-tools
+    formats:
+      - binary
+      - tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  use: git
