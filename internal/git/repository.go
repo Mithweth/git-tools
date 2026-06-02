@@ -3,14 +3,13 @@ package git
 import (
 	"fmt"
 	"github.com/Mithweth/git-tools/internal/domain"
-	"github.com/go-git/go-git/v5"
 	"strings"
 )
 
 func GetRepository() (*domain.Repository, error) {
 	var provider domain.GitProvider
 
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return nil, err
 	}

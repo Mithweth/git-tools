@@ -12,8 +12,14 @@ import (
 	"time"
 )
 
+func openRepository() (*git.Repository, error) {
+	return git.PlainOpenWithOptions(".", &git.PlainOpenOptions{
+		DetectDotGit: true,
+	})
+}
+
 func ResolveRevision(rev string) (string, error) {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return "", err
 	}
@@ -30,7 +36,7 @@ func ResolveRevision(rev string) (string, error) {
 }
 
 func GetDefaultBranch() (string, string, error) {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return "", "", err
 	}
@@ -50,7 +56,7 @@ func GetDefaultBranch() (string, string, error) {
 }
 
 func GetCurrentBranch() (string, string, error) {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return "", "", err
 	}
@@ -68,7 +74,7 @@ func GetCurrentBranch() (string, string, error) {
 }
 
 func GetLastCommitMessage() (string, error) {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return "", err
 	}
@@ -87,7 +93,7 @@ func GetLastCommitMessage() (string, error) {
 }
 
 func getCommitsBetween(from, until string) ([]*object.Commit, error) {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +127,7 @@ func getCommitsBetween(from, until string) ([]*object.Commit, error) {
 }
 
 func SquashFrom(from, message string) (int, string, error) {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return 0, "", err
 	}
@@ -184,7 +190,7 @@ func SquashFrom(from, message string) (int, string, error) {
 }
 
 func SetUpstream(branch string) error {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return err
 	}
@@ -204,7 +210,7 @@ func SetUpstream(branch string) error {
 }
 
 func Push(auth transport.AuthMethod, force bool) error {
-	repo, err := git.PlainOpen(".")
+	repo, err := openRepository()
 	if err != nil {
 		return err
 	}
