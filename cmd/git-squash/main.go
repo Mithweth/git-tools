@@ -14,10 +14,12 @@ var (
 	date    = "never"
 )
 
-func Squash(from string, message string) (string, error) {
+func Squash(from, message string, root bool) (string, error) {
 	var (
-		baseHash string
-		err      error
+		baseHash     string
+		err          error
+		commitLength int
+		newHash      string
 	)
 	if from == "" {
 		baseHash, _, err = git.GetDefaultBranch()
@@ -30,11 +32,15 @@ func Squash(from string, message string) (string, error) {
 			return "", err
 		}
 	}
-	if commitLength, newHash, errSquash := git.SquashFrom(baseHash, message); errSquash != nil {
-		return "", errSquash
+	if root {
+		commitLength, newHash, err = git.SquashRoot(message)
 	} else {
-		return fmt.Sprintf("Squashed %d commits into %s", commitLength, newHash), nil
+		commitLength, newHash, err = git.SquashFrom(baseHash, message)
 	}
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Squashed %d commits into %s", commitLength, newHash), nil
 }
 
 func Push(force bool) error {
@@ -58,6 +64,7 @@ func main() {
 		revision      string
 		push          bool
 		force         bool
+		root          bool
 	)
 	if len(os.Args) > 1 {
 		if os.Args[1] == "version" {
@@ -68,12 +75,13 @@ func main() {
 	pflag.StringVarP(&commitMessage, "message", "m", "", "Commit message")
 	pflag.BoolVarP(&push, "push", "p", false, "push after squash")
 	pflag.BoolVarP(&force, "force", "f", false, "use force-push instead push")
+	pflag.BoolVar(&root, "root", false, "rebase all commits from current branch")
 	pflag.Parse()
 
 	if pflag.NArg() > 0 {
 		revision = pflag.Arg(0)
 	}
-	message, err := Squash(revision, commitMessage)
+	message, err := Squash(revision, commitMessage, root)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)

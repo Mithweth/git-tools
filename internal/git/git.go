@@ -23,7 +23,6 @@ func ResolveRevision(rev string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-
 	hash, err := repo.ResolveRevision(plumbing.Revision(rev))
 	if err != nil {
 		return "", err
@@ -92,7 +91,37 @@ func GetLastCommitMessage() (string, error) {
 	return strings.SplitN(commit.Message, "\n", 2)[0], nil
 }
 
-func getCommitsBetween(from, until string) ([]*object.Commit, error) {
+func getCommitsFromRoot(until string) ([]*object.Commit, error) {
+	repo, err := openRepository()
+	if err != nil {
+		return nil, err
+	}
+
+	untilHash := plumbing.NewHash(until)
+	commit, err := repo.CommitObject(untilHash)
+	if err != nil {
+		return nil, err
+	}
+
+	var commits []*object.Commit
+
+	for {
+		commits = append(commits, commit)
+
+		if commit.NumParents() == 0 {
+			break
+		}
+
+		commit, err = commit.Parent(0)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return commits, nil
+}
+
+func getCommitsAfter(from, until string) ([]*object.Commit, error) {
 	repo, err := openRepository()
 	if err != nil {
 		return nil, err
@@ -131,7 +160,6 @@ func SquashFrom(from, message string) (int, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
-
 	headRef, err := repo.Head()
 	if err != nil {
 		return 0, "", err
@@ -140,13 +168,49 @@ func SquashFrom(from, message string) (int, string, error) {
 	if !headRef.Name().IsBranch() {
 		return 0, "", fmt.Errorf("detached HEAD at %s", headRef.Hash())
 	}
-
-	commits, err := getCommitsBetween(from, headRef.Hash().String())
+	commits, err := getCommitsAfter(
+		from,
+		headRef.Hash().String(),
+	)
 	if err != nil {
 		return 0, "", fmt.Errorf("git squash failed: %w", err)
 	}
 	if len(commits) < 2 {
 		return len(commits), "", fmt.Errorf("nothing to squash")
+	}
+
+	return squash(commits, []plumbing.Hash{plumbing.NewHash(from)}, message)
+}
+
+func SquashRoot(message string) (int, string, error) {
+	repo, err := openRepository()
+	if err != nil {
+		return 0, "", err
+	}
+	headRef, err := repo.Head()
+	if err != nil {
+		return 0, "", err
+	}
+
+	if !headRef.Name().IsBranch() {
+		return 0, "", fmt.Errorf("detached HEAD at %s", headRef.Hash())
+	}
+	commits, err := getCommitsFromRoot(headRef.Hash().String())
+	if err != nil {
+		return 0, "", fmt.Errorf("git squash failed: %w", err)
+	}
+
+	return squash(commits, nil, message)
+}
+
+func squash(commits []*object.Commit, parentHashes []plumbing.Hash, message string) (int, string, error) {
+	repo, err := openRepository()
+	if err != nil {
+		return 0, "", err
+	}
+	headRef, err := repo.Head()
+	if err != nil {
+		return 0, "", err
 	}
 	firstCommit := commits[len(commits)-1]
 
@@ -167,7 +231,7 @@ func SquashFrom(from, message string) (int, string, error) {
 		Committer:    object.Signature{Name: firstCommit.Author.Name, Email: firstCommit.Author.Email, When: now},
 		Message:      commitMessage,
 		TreeHash:     headCommit.TreeHash,
-		ParentHashes: []plumbing.Hash{plumbing.NewHash(from)},
+		ParentHashes: parentHashes,
 	}
 
 	obj := repo.Storer.NewEncodedObject()
