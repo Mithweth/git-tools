@@ -38,11 +38,12 @@ install:
 uninstall:
 	sudo $(REMOVE) -f $(PREFIX)/bin/git-create-pr
 	sudo $(REMOVE) -f $(PREFIX)/bin/git-squash
+	sudo $(REMOVE) -f $(PREFIX)/bin/git-clean-obsolete
 	sed -i.bak "/alias.create-pr/d" ~/.bashrc
 	sed -i.bak "/alias.squash/d" ~/.bashrc
-	sed -i.bak "/alias.obsolete/d" ~/.bashrc
+	sed -i.bak "/alias.clean-obsolete/d" ~/.bashrc
 
 install-bash: install
 	echo "git config --global alias.create-pr \!$(PREFIX)/bin/git-create-pr" >> ~/.bashrc
 	echo "git config --global alias.squash \!$(PREFIX)/bin/git-squash" >> ~/.bashrc
-	echo "git config --global alias.obsolete \!$(PREFIX)/bin/git-clean-obsolete" >> ~/.bashrc
+	echo "git config --global alias.clean-obsolete \!$(PREFIX)/bin/git-clean-obsolete" >> ~/.bashrc
