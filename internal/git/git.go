@@ -287,7 +287,7 @@ func DeleteBranch(branch string) error {
 
 	branchCfg, ok := cfg.Branches[branch]
 	if !ok {
-		return fmt.Errorf("remove branch %q: does not exist", branch)
+		return fmt.Errorf("remote branch %q: does not exist", branch)
 	}
 
 	remoteRefName := plumbing.NewRemoteReferenceName(branchCfg.Remote, branchCfg.Merge.Short())
