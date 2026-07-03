@@ -29,6 +29,19 @@ builds:
       - amd64
       - arm64
     binary: git-create-pr
+  - id: git-clean-obsolete
+    main: ./cmd/git-clean-obsolete
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}}
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    binary: git-clean-obsolete
 
 archives:
   - id: git-squash
@@ -42,6 +55,14 @@ archives:
   - id: git-create-pr
     ids:
       - git-create-pr
+    formats:
+      - tar.gz
+    name_template: "{{ .Binary }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+  - id: git-clean-obsolete
+    ids:
+      - git-clean-obsolete
     formats:
       - tar.gz
     name_template: "{{ .Binary }}_{{ .Os }}_{{ .Arch }}"
