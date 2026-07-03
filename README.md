@@ -1,6 +1,8 @@
 # git-tools
 
 * git-create-pr: create a pull-request via GitHub API and returns pull request URL to stdout
+* git-clean-obsolete: delete the local branches which doesnt exist on the upstream server
+* git-squash: squash all the commits from branch creation
 
 ## Build
 
@@ -59,4 +61,25 @@ Needs:
 git add foo && git commit -m "my super commit"
 git add bar && git commit -m "my other super commit"
 git squash -m "my final commit"
+```
+
+## git-clean-obsolete
+
+### Manual installation
+```
+go mod download
+go build -o git-clean-obsolete cmd/git-clean-obsolete/main.go
+sudo mv git-clean-obsolete /usr/local/bin/
+echo "git config --global alias.obsolete \!/usr/local/bin/git-clean-obsolete" >> ~/.bashrc
+```
+
+### Usage
+
+```
+$ git obsolete -y
+"git-subdir" deleted
+"gitlab" deleted
+"make-release" deleted
+"make-releases" deleted
+"squash-root" deleted
 ```

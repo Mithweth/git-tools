@@ -7,6 +7,7 @@ import (
 	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"strings"
 	"time"
@@ -273,6 +274,48 @@ func SetUpstream(branch string) error {
 	return repo.SetConfig(cfg)
 }
 
+func DeleteBranch(branch string) error {
+	repo, err := openRepository()
+	if err != nil {
+		return err
+	}
+
+	cfg, err := repo.Config()
+	if err != nil {
+		return err
+	}
+
+	branchCfg, ok := cfg.Branches[branch]
+	if !ok {
+		return fmt.Errorf("remove branch %q: does not exist", branch)
+	}
+
+	remoteRefName := plumbing.NewRemoteReferenceName(branchCfg.Remote, branchCfg.Merge.Short())
+
+	refName := plumbing.NewBranchReferenceName(branch)
+
+	refStorer, ok := repo.Storer.(storer.ReferenceStorer)
+	if !ok {
+		return fmt.Errorf("repository storer does not support reference removal")
+	}
+
+	if err := refStorer.RemoveReference(refName); err != nil {
+		return fmt.Errorf("remove branch ref %q: %w", refName, err)
+	}
+
+	if err := refStorer.RemoveReference(remoteRefName); err != nil {
+		return fmt.Errorf("remove branch ref %q: %w", remoteRefName, err)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	delete(cfg.Branches, branch)
+
+	return repo.SetConfig(cfg)
+}
+
 func Push(auth transport.AuthMethod, force bool) error {
 	repo, err := openRepository()
 	if err != nil {
@@ -313,4 +356,91 @@ func Push(auth transport.AuthMethod, force bool) error {
 	}
 
 	return nil
+}
+
+func GetObsoleteBranches(auth transport.AuthMethod) ([]string, error) {
+	var obsoleteBranches []string
+
+	repo, err := openRepository()
+	if err != nil {
+		return nil, err
+	}
+
+	branches, err := repo.Branches()
+	if err != nil {
+		return nil, err
+	}
+
+	cfg, err := repo.Config()
+	if err != nil {
+		return nil, err
+	}
+
+	type localBranch struct {
+		name   string
+		remote string
+		merge  string
+	}
+
+	var localBranches []localBranch
+	remotes := make(map[string]*git.Remote)
+
+	err = branches.ForEach(func(branch *plumbing.Reference) error {
+		branchName := branch.Name().Short()
+
+		branchCfg, ok := cfg.Branches[branchName]
+		if !ok {
+			return nil
+		}
+
+		if branchCfg.Remote == "" || branchCfg.Merge == "" {
+			return nil
+		}
+
+		if _, ok := remotes[branchCfg.Remote]; !ok {
+			remote, err := repo.Remote(branchCfg.Remote)
+			if err != nil {
+				return err
+			}
+			remotes[branchCfg.Remote] = remote
+		}
+
+		localBranches = append(localBranches, localBranch{
+			name:   branchName,
+			remote: branchCfg.Remote,
+			merge:  branchCfg.Merge.Short(),
+		})
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	remoteBranches := make(map[string]map[string]struct{})
+
+	for remoteName, remote := range remotes {
+		refs, err := remote.List(&git.ListOptions{
+			Auth: auth,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("list remote %q refs: %w", remoteName, err)
+		}
+
+		remoteBranches[remoteName] = make(map[string]struct{})
+
+		for _, ref := range refs {
+			if ref.Name().IsBranch() {
+				remoteBranches[remoteName][ref.Name().Short()] = struct{}{}
+			}
+		}
+	}
+
+	for _, branch := range localBranches {
+		if _, ok := remoteBranches[branch.remote][branch.merge]; !ok {
+			obsoleteBranches = append(obsoleteBranches, branch.name)
+		}
+	}
+
+	return obsoleteBranches, nil
 }
