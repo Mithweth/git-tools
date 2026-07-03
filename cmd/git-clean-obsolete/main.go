@@ -16,7 +16,7 @@ var (
 	date    = "never"
 )
 
-func DeleteBranches(assumeYes, quiet bool) error {
+func DeleteBranches(obsoleteBranches []string, assumeYes, quiet bool) error {
 	repository, err := git.GetRepository()
 	if err != nil {
 		return err
@@ -29,9 +29,11 @@ func DeleteBranches(assumeYes, quiet bool) error {
 	if err != nil {
 		return err
 	}
-	obsoleteBranches, err := git.GetObsoleteBranches(authMethod)
-	if err != nil {
-		return err
+	if len(obsoleteBranches) == 0 {
+		obsoleteBranches, err = git.GetObsoleteBranches(authMethod)
+		if err != nil {
+			return err
+		}
 	}
 	if !assumeYes {
 		fmt.Printf("Found %d obsolete branches :\n\n", len(obsoleteBranches))
@@ -76,7 +78,7 @@ func main() {
 	pflag.BoolVarP(&quiet, "quiet", "q", false, "do not print deleted branch list")
 	pflag.Parse()
 
-	err := DeleteBranches(yes, quiet)
+	err := DeleteBranches(pflag.Args(), yes, quiet)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
